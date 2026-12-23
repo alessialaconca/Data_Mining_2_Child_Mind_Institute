@@ -19,7 +19,7 @@ Physical-Systolical_BP = Pressione massima, come la minima
 
 ##FitnessGram Treadmills:: prove fisiche su tapisrulant
 Fitness_Endurance-Season = stagione delle prove
-Fitness_Endurance-Max_Stage = massimo stadio di resistenza sul treadmill; valori ok apparte alcuni outliers oltre 20 alla cazzo
+Fitness_Endurance-Max_Stage = massimo stadio di resistenza sul treadmill; valori ok apparte alcuni outliers oltre 20
 Fitness_Endurance-Time_Mins = minuti INTERI in cui è stata effettuata la prova (tornano)
 Fitness_Endurance-Time_sec = secondi dei minuti in cui è stata effettuata la prova (puzzano/sintetici)
 

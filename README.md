@@ -2,69 +2,131 @@
 
 Academic project for the Data Mining II course, Master of Science in Data Science and Business Informatics, University of Pisa (Academic Year 2025/2026).
 
-## Project Overview
+**Authors:** Riccardo Diprima, Alessia La Conca
 
-This project investigates the prediction and behavioral profiling of Problematic Internet Use (PIU) among children and adolescents, utilizing multimodal data provided by the Child Mind Institute (CMI). 
+**Full report:** [report/DM2_Project_Report.pdf](report/DM2_Project_Report.pdf)
 
-The primary target of interest is the Severity Impairment Index (sii), derived from the Parent-Child Internet Addiction Test (PCIAT). The problem is formulated in two ways:
-- Multiclass classification: predicting severity levels across four tiers (0 = None, 1 = Mild, 2 = Moderate, 3 = Severe).
-- Binary classification: separating non-problematic (sii = 0) from problematic cases (sii in 1, 2, 3), represented as sii_binary.
+## Overview
 
-The analysis is conducted across two separate data modalities:
-1. Tabular clinical and demographic data: 8,460 participants described by 82 features covering demographics, physical measurements, bio-electric impedance analysis (BIA), treadmill endurance tests, physical activity questionnaires (PAQ), and sleep disturbance scales (SDS).
-2. Multivariate time-series data: continuous 30-minute interval wrist-worn accelerometer recordings across 200 time steps, measuring spatial acceleration (X, Y, Z), physical motion intensity (enmo), arm inclination (anglez), ambient light, and sensor compliance flags.
+This project studies Problematic Internet Use (PIU) among children and adolescents, using data provided by the Child Mind Institute (CMI). We ask how well PIU can be predicted from clinical, physical and activity data, without using the questionnaire that defines it.
 
-## Core Notebooks and Pipeline
+The main target is the Severity Impairment Index (`sii`), derived from the Parent-Child Internet Addiction Test (PCIAT). It is used in two forms:
 
-The repository is organized around the primary analytical notebooks corresponding directly to the chapters of the project report.
+- **Multiclass**, on tabular data: 0 = None, 1 = Mild, 2 = Moderate, 3 = Severe.
+- **Binary** (`sii_binary`), on time series: non-problematic (`sii` = 0) against problematic (`sii` = 1, 2 or 3).
 
-### Part 1: Tabular Data Analysis
+| Data | Content |
+|---|---|
+| Tabular | 8,460 participants and 82 variables: demographics, physical measures, bio-electric impedance, fitness tests, activity and sleep questionnaires |
+| Time series | 4,437 wrist accelerometer recordings from 494 participants, each with 200 steps of 30 minutes: acceleration (`X`, `Y`, `Z`), movement intensity (`enmo`), arm angle (`anglez`), light and a non-wear flag |
 
-- Exploratory data analysis of clinical and behavioral metrics. Analyzes the distribution of sii across sex, age groups, and explores the relationship between daily computer/internet usage hours and sleep disturbances through violin plots.
+## Repository structure
 
-- Data cleaning, missing value imputation, consensus-based outlier detection utilizing four concurrent algorithms (identifying and removing 93 anomalous records, representing 1.12% of the dataset), and low-dimensional manifold visualizations using PCA, t-SNE, and UMAP.
+```text
+├── README.md
+├── report/                        Project report (PDF)
+├── data/
+│   ├── raw/                       Original datasets, data dictionary, time series instructions
+│   └── processed/
+│       ├── tabular/                   Output of tabular notebook 02
+│       ├── tabular_dnn_regression/    Versions used by tabular notebooks 05 and 06
+│       └── time_series/
+│           ├── window2_paa20/         Output of time series notebook 01a
+│           └── window5_paa40/         Output of time series notebook 01b
+├── models/                        Trained neural networks (.keras) and Optuna studies (.db)
+├── notebooks/
+│   ├── 1_tabular/
+│   └── 2_time_series/
+└── archive/                       Earlier versions, experiments and course material
+```
 
-- Systematic evaluation of class imbalance mitigation techniques on decision tree baselines. Compares undersampling (Condensed Nearest Neighbour), oversampling (SMOTE and ADASYN), and algorithmic cost-sensitive weighting (Class Weight).
+## Notebooks
 
-- Extensive benchmarking, hyperparameter tuning with cross-validation, and error analysis across multiple families of classifiers: Support Vector Machines (SVM), Random Forest, Bagging, AdaBoost, Gradient Boosting, XGBoost, LightGBM, and CatBoost.
+The notebooks are numbered in reading order. Comments are mostly in Italian; the report is in English.
 
-- Multinomial Logistic Regression: Implementation and evaluation of a multinomial logistic regression model as a parametric linear baseline for the multiclass classification task (sii target). The model is configured with balanced class weighting to address class imbalance and serves as a direct benchmark against non-linear architectures.
+### Part 1: Tabular data
 
-- Deep Neural Networks (DNN) with Optuna Tuning: Design, training, and benchmarking of fully connected deep neural networks under four distinct regularization strategies: unregularized baseline (NOREG), L1 Lasso regularization for feature sparsity, L2 Ridge regularization for weight shrinkage, and Dropout regularization. Hyperparameters such as layer depth, hidden unit capacity, learning rates, and regularization coefficients are systematically optimized through Bayesian optimization using Optuna.
+| Notebook | Content |
+|---|---|
+| [01_data_understanding](notebooks/1_tabular/01_data_understanding.ipynb) | Distribution of `sii` by sex and age, and sleep disturbances by daily internet use |
+| [02_preparation_outliers_dimred](notebooks/1_tabular/02_preparation_outliers_dimred.ipynb) | Cleaning, missing value imputation, outlier detection, and projections with PCA, t-SNE and UMAP |
+| [03_imbalanced_learning](notebooks/1_tabular/03_imbalanced_learning.ipynb) | Decision tree baseline compared with Condensed Nearest Neighbour, SMOTE and ADASYN |
+| [04_classification_ml](notebooks/1_tabular/04_classification_ml.ipynb) | SVM, Random Forest, Bagging, AdaBoost, Gradient Boosting, XGBoost, LightGBM and CatBoost |
+| [05_neural_networks_logistic_xai](notebooks/1_tabular/05_neural_networks_logistic_xai.ipynb) | Neural networks tuned with Optuna (no regularization, L1, L2, Dropout), SHAP and LIME explanations, multinomial logistic regression |
+| [06_regression](notebooks/1_tabular/06_regression.ipynb) | Prediction of the raw sleep disturbance score (`SDS-SDS_Total_Raw`) with LightGBM, SVR and Bagging |
 
-- Explainable AI (XAI) with SHAP and LIME: Post-hoc model interpretability applied to
-the best-performing neural network model (L2 regularized architecture): Global Explainability (SHAP): calculation of Shapley Additive exPlanations using a representative 100-sample k-means background dataset from the training partition, generating global summary bar plots to quantify feature contributions across all four severity classes.
-Local Explainability (LIME): application of LimeTabularExplainer on individual test instances (both correctly classified and misclassified cases) to explain the local decision logic and feature importance that led to specific predictions.
+### Part 2: Time series
 
-- Formulation of a multiple regression task aimed at predicting the continuous raw sleep disturbance score (SDS-SDS_Total_Raw). Models tuned and benchmarked include LightGBM Regressor, Support Vector Regression (SVR), and Bagging Regressor.
+| Notebook | Content |
+|---|---|
+| [01a_eda_preprocessing](notebooks/2_time_series/01a_eda_preprocessing.ipynb) | Exploratory analysis and preprocessing with moving average window 2 and 20 PAA/SAX segments |
+| [01b_preprocessing_report](notebooks/2_time_series/01b_preprocessing_report.ipynb) | Preprocessing described in the report: moving average window 5 and 40 PAA segments |
+| [02_motifs_shapelets](notebooks/2_time_series/02_motifs_shapelets.ipynb) | Matrix Profile motifs and discords, motif clustering, and shapelet classification (RDST with Random Forest) |
+| [03_clustering](notebooks/2_time_series/03_clustering.ipynb) | K-Means (Euclidean and DTW), hierarchical clustering, patient-level Monte Carlo consensus, and Catch22 features |
+| [04_classification](notebooks/2_time_series/04_classification.ipynb) | KNN (Euclidean and DTW) and MiniRocket |
 
-### Part 2: Time Series Analysis
+## Methods in brief
 
-- Exploratory data analysis of accelerometer streams, sensor non-wear flag compliance, activity profiles of the most monitored participants, Hampel filter spike detection and imputation, moving average smoothing, logarithmic scaling of light intensity, dataset-wise z-score normalization, and dimensional reduction via PAA and SAX.
+**Tabular data.** Out-of-range values are treated as missing and imputed with models fitted on the training set only. Five outlier detection methods vote on each record (Feature Bagging with LOF, Extended Isolation Forest, reverse KNN, Elliptic Envelope and ABOD). The 93 records flagged by at least two of them, 1.12% of the data, are removed. All PCIAT items are excluded from the predictors, because `sii` is computed from them. Models are tuned for macro F1, since class 3 covers about 1% of the participants.
 
-- Matrix Profile calculation (window size m = 8 steps, corresponding to 4 hours), motif discovery, and medoid profile extraction across activity clusters. Discriminative subsequence mining via Random Dilated Shapelet Transform (RDST) coupled with Random Forest, identifying the top behavioral discriminative pattern (Shapelet #701) and bridging motif analysis with shapelet interpretation.
+**Time series.** Extreme light spikes are removed with a Hampel filter and interpolated. The signals are then smoothed, normalized across the whole dataset to keep differences between participants, and shortened with PAA. Motifs use a window of 8 steps (4 hours).
 
-- Sequence clustering using Time Series K-Means with Euclidean and Dynamic Time Warping (DTW) metrics, as well as Hierarchical clustering. Visual validation via 2D projections and centroid inspection. Addresses patient-level bias through a Monte Carlo consensus clustering framework for subjects with multiple recorded sequences. Feature-based clustering evaluation using Catch22 extracted properties.
+## Results
 
-- Sequence-level supervised classification using non-parametric K-Nearest Neighbors (KNN) under both Euclidean and DTW distance alignments, compared against the MiniRocket convolutional feature transform.
+### Severity classification (tabular, four classes)
 
-## Key Findings and Experimental Results
+| Model | Test accuracy | Test macro F1 |
+|---|---|---|
+| **LightGBM** | 0.58 | **0.360** |
+| Random Forest | 0.62 | 0.353 |
+| Bagging | 0.64 | 0.350 |
+| Gradient Boosting (SMOTETomek) | 0.60 | 0.340 |
+| SVM | 0.52 | 0.340 |
+| Neural network (L2) | 0.59 | 0.338 |
+| XGBoost (SMOTETomek) | 0.56 | 0.337 |
+| Logistic regression | 0.49 | 0.323 |
+| AdaBoost (SMOTETomek) | 0.52 | 0.318 |
 
-- Tabular Modality:
-Class imbalance and overlapping questionnaire distributions present significant classification challenges, particularly for intermediate severity grades. Gradient boosting ensembles (LightGBM and XGBoost) and regularized neural networks achieved the most reliable generalization. Explainability via SHAP revealed that daily screen time, physical performance thresholds, and sleep indices serve as the strongest predictors for higher impairment categories. In the regression task on sleep scores, Bagging and LightGBM achieved the best fit with R2 values around 0.11 and Mean Absolute Error around 6.5.
+Without the PCIAT items, performance is limited for every model, and the severe class is rarely recognized. LightGBM has the best macro F1, while the L2 neural network handles class 3 best (F1 of 0.12). SHAP indicates daily internet use and sleep disturbances as the most influential variables for the network.
 
-- Time Series Modality:
-The Shapelet-based approach (RDST combined with Random Forest) outperformed all other temporal classifiers, attaining a Macro F1-score of 0.62 and a ROC AUC of 0.67 on unseen test data, surpassing KNN DTW (F1 0.56), MiniRocket (F1 0.56), and KNN Euclidean (F1 0.53). Centroid and motif analyses indicated that behavioral differentiation is primarily driven by sustained postural states (arm inclination angle and specific spatial resting positions) rather than overall physical activity volume alone.
+### Sleep disturbance regression (tabular)
 
-## Requirements and Installation
+| Model | MAE | R² |
+|---|---|---|
+| **Bagging** | 6.53 | **0.112** |
+| LightGBM | 6.51 | 0.110 |
+| SVR | 6.43 | 0.044 |
 
-The environment requires Python 3.10 or higher. The main dependencies include:
+The available variables explain only about 11% of the variance in the sleep score.
 
-- Data manipulation and numerics: numpy, pandas, scipy
-- Machine learning and sampling: scikit-learn, imbalanced-learn
-- Boosting frameworks: lightgbm, xgboost, catboost
-- Deep learning: tensorflow, keras
-- Hyperparameter optimization: optuna
-- Model interpretability: shap, lime
-- Time series processing and modeling: sktime, aeon, stumpy, matrixprofile-ts, pycatch22
-- Visualization: matplotlib, seaborn
+### Binary classification (time series)
+
+| Model | Test macro F1 |
+|---|---|
+| **Shapelets (RDST + Random Forest)** | **0.62** |
+| KNN with DTW | 0.56 |
+| MiniRocket | 0.56 |
+| KNN Euclidean | 0.53 |
+
+The shapelet model also reaches a ROC AUC of 0.67. Clusters differ mainly in arm position and inclination, with little difference in the amount of physical activity. Some of them may simply reflect which arm the sensor was worn on.
+
+## Running the notebooks
+
+Paths are relative to each notebook's folder, so start the kernel from there (the default in Jupyter). The processed data is included, so each notebook can be opened without running the previous ones.
+
+Running notebooks 01a, 01b and tabular 02 overwrites their files in `data/processed/`, and running tabular 05 overwrites the saved networks and resumes the Optuna studies in `models/`.
+
+Most notebooks were last run with Python 3.13. The main libraries are:
+
+- **Data and plots:** numpy, pandas, pyarrow, scipy, statsmodels, matplotlib, seaborn, plotly, tqdm
+- **Machine learning:** scikit-learn, imbalanced-learn, lightgbm, xgboost, catboost
+- **Outliers and projections:** pyod, isotree, umap-learn, pacmap
+- **Neural networks and explainability:** tensorflow, keras, scikeras, optuna, shap, lime
+- **Time series:** sktime, aeon, tslearn, stumpy, matrixprofile-ts, pycatch22
+
+## Notes
+
+- **Result tables:** the values above come from the report. A few saved notebook outputs come from different runs and can differ slightly.
+- **Processed data:** files with the same name in different `data/processed/` folders are different versions and are not interchangeable.
+- **Archive:** `archive/` is kept for reference. Its notebooks still use their original paths and are not meant to be run as they are.
+- **Data:** the datasets come from the Child Mind Institute and were provided for the course. Check the original terms of use before reusing them.
